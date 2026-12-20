@@ -1,0 +1,547 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:VSMN.App.ViewModels"
+        xmlns:controls="using:VSMN.App.Controls"
+        xmlns:services="using:VSMN.App.Services"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="860"
+        x:Class="VSMN.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="1320" Height="800"
+        MinWidth="1100" MinHeight="680"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen"
+        Title="VSMN 环绕声组网"
+        Icon="/Assets/vsmn.ico"
+        Background="#0A0C0D"
+        FontFamily="{StaticResource FontBody}">
+
+    <Window.Resources>
+        <!-- One physical device group: browser node or local WASAPI endpoint. -->
+        <DataTemplate x:Key="DeviceTemplate" x:DataType="vm:DeviceGroupViewModel">
+            <Border Classes="device" Classes.offline="{Binding !IsAudioReady}">
+                <StackPanel>
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,0,8,7">
+                        <Border Classes="devicon" Classes.web="{Binding IsWeb}">
+                            <TextBlock Text="{Binding Glyph}"
+                                       FontFamily="{StaticResource FontMono}"
+                                       FontSize="10" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Subtitle}" Classes="micro" FontSize="9"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Classes="devicetag" Classes.ready="{Binding IsAudioReady}">
+                            <TextBlock Text="{Binding Tag}" FontFamily="{StaticResource FontMono}"
+                                       FontSize="9" Foreground="{StaticResource DimBrush}" />
+                        </Border>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Channels}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ChannelCardViewModel">
+                                <Border Classes="chan" Classes.mapped="{Binding IsMapped}"
+                                        PointerPressed="OnChannelCardPointerPressed">
+                                    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
+                                        <Grid ColumnDefinitions="Auto,*,Auto"
+                                              ToolTip.Tip="按住并拖动到右侧虚拟声道">
+                                            <Border Classes="codebadge">
+                                                <TextBlock Text="{Binding Code}"
+                                                           FontFamily="{StaticResource FontMono}"
+                                                           FontSize="11" FontWeight="Bold"
+                                                           HorizontalAlignment="Center" />
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                                       FontSize="12.5" FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Text="⋮⋮"
+                                                       FontFamily="{StaticResource FontMono}"
+                                                       FontSize="12" Foreground="{StaticResource MutedBrush}"
+                                                       VerticalAlignment="Center" Margin="4,0,0,0" />
+                                        </Grid>
+                                        <TextBlock Grid.Row="1" Text="{Binding UsageText}" Classes="usage"
+                                                   Classes.mapped="{Binding IsMapped}"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="0,1,0,0">
+                                            <TextBlock Text="音量" FontSize="9.5" Foreground="{StaticResource MutedBrush}"
+                                                       VerticalAlignment="Center" />
+                                            <Slider Grid.Column="1" Theme="{StaticResource VolumeSliderTheme}"
+                                                    Value="{Binding VolumePercent, Mode=TwoWay}"
+                                                    Minimum="0" Maximum="100" TickFrequency="1"
+                                                    IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
+                                                    VerticalAlignment="Center"
+                                                    ToolTip.Tip="调整该声道输出音量" />
+                                            <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Classes="mono"
+                                                       FontSize="9.5" Foreground="{StaticResource AccentBrush}"
+                                                       MinWidth="34" TextAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <controls:BlueprintBackground Grid.RowSpan="4" IsHitTestVisible="False" />
+
+        <!-- ══ Header ═══════════════════════════════════════════════════ -->
+        <Border Grid.Row="0" Height="56" Background="#0C0F11"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,0">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Border Width="30" Height="30" Background="{StaticResource AccentBrush}">
+                        <TextBlock Text="V" Classes="display" FontSize="21" FontWeight="Black"
+                                   Foreground="{StaticResource InkBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="0">
+                        <TextBlock Text="VSMN" Classes="display" FontSize="22" FontWeight="Black"
+                                   LetterSpacing="-0.6" LineHeight="23" />
+                        <TextBlock Text="环绕声组网控制台" FontSize="10.5" Foreground="{StaticResource DimBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <Border Classes="statuschip"
+                            Classes.online="{Binding IsServerOnline}"
+                            Classes.warning="{Binding IsServerSwitching}"
+                            Classes.error="{Binding IsServerError}"
+                            ToolTip.Tip="{Binding ServerStatusDetail}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse Classes="dot"
+                                     Classes.online="{Binding IsServerOnline}"
+                                     Classes.warning="{Binding IsServerSwitching}"
+                                     Classes.error="{Binding IsServerError}" />
+                            <TextBlock Text="网页服务" FontSize="10.5" Foreground="{StaticResource DimBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding ServerStatusText}" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="statuschip"
+                            Classes.online="{Binding IsVirtualOnline}"
+                            Classes.warning="{Binding IsVirtualWarning}"
+                            Classes.error="{Binding IsVirtualError}"
+                            ToolTip.Tip="{Binding VirtualStatusDetail}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Ellipse Classes="dot"
+                                     Classes.online="{Binding IsVirtualOnline}"
+                                     Classes.warning="{Binding IsVirtualWarning}"
+                                     Classes.error="{Binding IsVirtualError}" />
+                            <TextBlock Text="虚拟声卡" FontSize="10.5" Foreground="{StaticResource DimBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding VirtualStatusTitle}" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="statuschip">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="权限" FontSize="10.5" Foreground="{StaticResource DimBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding RoleLabel}" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ══ Banner + access bar ══════════════════════════════════════ -->
+        <StackPanel Grid.Row="1" Margin="18,8,18,0" Spacing="6">
+            <Border Classes="banner" IsVisible="{Binding ShowElevationBanner}" Padding="12,5">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="!" FontFamily="{StaticResource FontMono}" FontWeight="Bold"
+                               Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ElevationBannerText}" Classes="wrap" FontSize="10.5"
+                               Foreground="{StaticResource WarningBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="panel" Padding="14,8,14,8">
+                <Grid>
+                    <Border Classes="corner-mark" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel VerticalAlignment="Center" Spacing="5" Margin="0,0,14,0">
+                            <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+                                <TextBlock Text="访问地址" FontSize="12" FontWeight="Bold"
+                                           VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" Width="252" MinHeight="32" Padding="9,4" Margin="10,0,0,0"
+                                          ItemsSource="{Binding NicOptions}"
+                                          SelectedItem="{Binding SelectedNic, Mode=TwoWay}"
+                                          IsEnabled="{Binding !IsSwitchingNic}"
+                                          ToolTip.Tip="{Binding SelectedNic.Detail}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="services:NicOption">
+                                            <TextBlock Text="{Binding Label}" FontSize="12" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="2" Classes="small" Content="刷新网卡"
+                                        Command="{Binding RefreshNicsCommand}" Margin="6,0,0,0"
+                                        MinHeight="32" ToolTip.Tip="重新扫描活动的 IPv4 网卡" />
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6"
+                                            Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <Ellipse Classes="dot"
+                                             Classes.online="{Binding IsServerOnline}"
+                                             Classes.warning="{Binding IsServerSwitching}"
+                                             Classes.error="{Binding IsServerError}" />
+                                    <TextBlock Text="{Binding ServerStatusDetail}" Classes="micro" FontSize="9.5"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                <Border Background="{StaticResource InputBrush}"
+                                        BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                        Padding="10,4" MinHeight="34">
+                                    <TextBlock Text="{Binding Url}" FontFamily="{StaticResource FontMono}"
+                                               FontSize="14" FontWeight="SemiBold" LetterSpacing="0.2"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </Border>
+                                <Button Grid.Column="1" Classes="primary small" Content="{Binding CopyButtonText}"
+                                        Click="OnCopyUrlClick" MinWidth="88" MinHeight="34" Margin="6,0,0,0"
+                                        IsEnabled="{Binding IsServerOnline}" />
+                                <Button Grid.Column="2" Classes="small" Content="打开 ↗"
+                                        Command="{Binding OpenInBrowserCommand}" Margin="5,0,0,0" MinWidth="70"
+                                        MinHeight="34" IsEnabled="{Binding IsServerOnline}"
+                                        ToolTip.Tip="在本机默认浏览器中打开音频节点页面 使用回环地址以启用系统屏幕常亮" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="9">
+                            <StackPanel VerticalAlignment="Center" Spacing="3">
+                                <TextBlock Text="扫码加入" FontSize="12" FontWeight="Bold" />
+                                <TextBlock Text="→" Classes="display" FontSize="18" Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="同一局域网" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                            </StackPanel>
+                            <Border Classes="qr-frame" Width="92" Height="92" Padding="4">
+                                <Grid>
+                                    <Image Source="{Binding QrImage}" Width="84" Height="84"
+                                           Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                    <TextBlock Text="服务离线" FontSize="10" FontWeight="Bold" Foreground="{StaticResource InkBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding !HasQrCode}" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- ══ Main columns ═════════════════════════════════════════════ -->
+        <Grid Grid.Row="2" Margin="18,8,18,6" ColumnDefinitions="0.97*,12,1.03*">
+
+            <!-- ── Left: physical channels ────────────────────────────── -->
+            <Border Grid.Column="0" Classes="panel">
+                <Grid>
+                    <Border Classes="corner-mark" />
+                    <Grid RowDefinitions="Auto,*">
+                        <Border Grid.Row="0" Padding="14,8,12,7"
+                                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="实体声道" Classes="h2" FontSize="20" />
+                                    <TextBlock Text="拖动任意声道卡片到右侧虚拟声道 多个虚拟声道可叠加到同一实体声道"
+                                               FontSize="10.5" Foreground="{StaticResource DimBrush}" Margin="0,1,0,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="small" Content="刷新本机"
+                                        Command="{Binding RefreshLocalDevicesCommand}"
+                                        IsEnabled="{Binding !IsRefreshingLocal}"
+                                        VerticalAlignment="Center" Margin="10,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" Padding="12,9,12,2" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <!-- Web nodes -->
+                                <Grid ColumnDefinitions="*,Auto" Margin="1,0,0,5">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Border Width="7" Height="7" Background="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="网络设备" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding WebDeviceSummary}" Classes="micro" FontSize="9.5" />
+                                </Grid>
+
+                                <Border IsVisible="{Binding !HasWebDevices}"
+                                        Background="#0D1113" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                        Padding="10,8" Margin="0,0,0,8">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Classes="devicon" Classes.web="True" Width="32" Height="32">
+                                            <TextBlock Text="网页" FontSize="10" FontWeight="Bold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                            <TextBlock Text="等待设备加入" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="手机或另一台电脑扫描上方二维码，或输入网址打开页面后即出现在这里。"
+                                                       Classes="wrap" FontSize="10" Foreground="{StaticResource MutedBrush}" LineHeight="15" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding WebDevices}" ItemTemplate="{StaticResource DeviceTemplate}" />
+
+                                <!-- Local endpoints -->
+                                <Grid ColumnDefinitions="*,Auto" Margin="1,7,0,5">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Border Width="7" Height="7" Background="{StaticResource DimBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="本机音频输出" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding LocalDeviceSummary}" Classes="micro" FontSize="9.5" />
+                                </Grid>
+
+                                <Border IsVisible="{Binding !HasLocalDevices}"
+                                        Background="#0D1113" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                        Padding="10,8" Margin="0,0,0,8">
+                                    <StackPanel Spacing="1">
+                                        <TextBlock Text="未发现本机音频输出" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding LocalEmptyHint}" Classes="wrap" FontSize="10"
+                                                   Foreground="{StaticResource MutedBrush}" LineHeight="15" />
+                                    </StackPanel>
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding LocalDevices}" ItemTemplate="{StaticResource DeviceTemplate}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ── Right: virtual device ──────────────────────────────── -->
+            <Border Grid.Column="2" Classes="panel">
+                <Grid>
+                    <Border Classes="corner-mark" />
+                    <Grid RowDefinitions="Auto,*">
+                        <Border Grid.Row="0" Padding="14,8,12,7"
+                                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                                    <TextBlock Text="虚拟声卡" Classes="h2" FontSize="20" VerticalAlignment="Center" />
+                                    <Border Classes="devicetag" VerticalAlignment="Center" Padding="6,2">
+                                        <TextBlock Text="{Binding VirtualFormatSummary}" FontFamily="{StaticResource FontMono}"
+                                                   FontSize="9" Foreground="{StaticResource DimBrush}" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Button Classes="small" Content="重试创建" Command="{Binding RetryVirtualCommand}"
+                                            IsVisible="{Binding CanRetryVirtual}" />
+                                    <Border Classes="statuschip"
+                                            Classes.online="{Binding IsVirtualOnline}"
+                                            Classes.warning="{Binding IsVirtualWarning}"
+                                            Classes.error="{Binding IsVirtualError}"
+                                            ToolTip.Tip="{Binding VirtualStatusDetail}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Ellipse Classes="dot"
+                                                     Classes.online="{Binding IsVirtualOnline}"
+                                                     Classes.warning="{Binding IsVirtualWarning}"
+                                                     Classes.error="{Binding IsVirtualError}" />
+                                            <TextBlock Text="{Binding VirtualStatusTitle}" FontSize="11" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer Grid.Row="1" Padding="14,8,14,8" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <!-- Config: layout + rate + apply -->
+                                <StackPanel Spacing="5">
+                                    <Grid ColumnDefinitions="62,*">
+                                        <TextBlock Text="声道布局" Classes="section-label" VerticalAlignment="Center" />
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding LayoutOptions}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SelectableOption">
+                                                    <Button Classes="seg"
+                                                            Classes.selected="{Binding IsSelected}"
+                                                            Content="{Binding Label}"
+                                                            Command="{Binding SelectCommand}"
+                                                            IsEnabled="{Binding IsEnabled}"
+                                                            ToolTip.Tip="{Binding Tooltip}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="62,*,Auto">
+                                        <TextBlock Text="采样率" Classes="section-label" VerticalAlignment="Center" />
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding SampleRateOptions}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:SelectableOption">
+                                                    <Button Classes="seg"
+                                                            Classes.selected="{Binding IsSelected}"
+                                                            Content="{Binding Label}"
+                                                            Command="{Binding SelectCommand}"
+                                                            IsEnabled="{Binding IsEnabled}"
+                                                            ToolTip.Tip="{Binding Tooltip}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Grid.Column="2" Classes="primary" Content="{Binding ApplyButtonText}"
+                                                Command="{Binding ApplyVirtualCommand}"
+                                                IsEnabled="{Binding CanApplyVirtualConfig}"
+                                                MinWidth="108" Margin="6,0,0,0"
+                                                ToolTip.Tip="按所选布局与采样率重建 GKMD 虚拟 USB 音频设备" />
+                                    </Grid>
+                                    <TextBlock Text="16-bit PCM 96 kHz 仅支持 2.0 4.0（USB 单包上限 1023 B） 切换布局按位置迁移路由"
+                                               Classes="micro wrap" FontSize="8.5" LineHeight="13" Margin="62,0,0,0" />
+                                </StackPanel>
+
+                                <TextBlock IsVisible="{Binding ShowVirtualStatusDetail}"
+                                           Text="{Binding VirtualStatusDetail}" Classes="micro wrap" FontSize="9.2"
+                                           LineHeight="14" Margin="0,5,0,0" />
+
+                                <!-- Stage header -->
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,3">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="声场位置" Classes="section-label" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding RoutedSummary}" Classes="mono"
+                                               FontSize="10.5" Foreground="{StaticResource AccentBrush}" />
+                                </Grid>
+
+                                <!-- Stage: scaled room diagram + drop-target nodes -->
+                                <Border Background="#0C1012" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+                                    <Viewbox Height="330" Stretch="Uniform" HorizontalAlignment="Center">
+                                        <Grid Width="580" Height="360">
+                                            <controls:StageDiagram Channels="{Binding VirtualChannels}" />
+
+                                            <ItemsControl ItemsSource="{Binding VirtualChannels}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <controls:VirtualStagePanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:VirtualChannelViewModel">
+                                                        <Border Classes="vnode" Classes.routed="{Binding HasRoute}"
+                                                                ToolTip.Tip="{Binding RouteFull}">
+                                                            <Grid RowDefinitions="Auto,*" RowSpacing="2">
+                                                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                                                    <TextBlock Text="{Binding Code}"
+                                                                               FontFamily="{StaticResource FontMono}"
+                                                                               FontSize="12.5" FontWeight="Bold"
+                                                                               Foreground="{StaticResource AccentBrush}"
+                                                                               VerticalAlignment="Center" />
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Name}"
+                                                                               FontSize="13" FontWeight="SemiBold"
+                                                                               Margin="6,0,0,0" VerticalAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                    <Button Grid.Column="2" Classes="nodeclear" Content="×"
+                                                                            Command="{Binding ClearCommand}"
+                                                                            IsVisible="{Binding HasRoute}"
+                                                                            ToolTip.Tip="断开此路由" />
+                                                                </Grid>
+                                                                <TextBlock Grid.Row="1" Text="{Binding RouteSummary}"
+                                                                           FontFamily="{StaticResource FontMono}"
+                                                                           FontSize="10" Foreground="{StaticResource DimBrush}"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <!-- Listener marker -->
+                                            <Border Canvas.Left="267" Canvas.Top="149" Width="46" Height="46"
+                                                    Background="#0B0E10" BorderBrush="#4A545B" BorderThickness="1"
+                                                    IsHitTestVisible="False">
+                                                <TextBlock Text="听者" FontSize="11" FontWeight="Bold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <TextBlock Canvas.Left="0" Canvas.Top="1" Width="580" TextAlignment="Center"
+                                                       Text="▲  前方" FontSize="9.5" Foreground="{StaticResource MutedBrush}"
+                                                       IsHitTestVisible="False" />
+                                            <TextBlock Canvas.Left="0" Canvas.Top="344" Width="580" TextAlignment="Center"
+                                                       Text="▼  后方" FontSize="9.5" Foreground="{StaticResource MutedBrush}"
+                                                       IsHitTestVisible="False" />
+                                        </Grid>
+                                    </Viewbox>
+                                </Border>
+
+                                <!-- Routing table -->
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,7,0,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="路由表" Classes="section-label" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="small ghost" Content="清空路由"
+                                            Command="{Binding ClearRoutesCommand}" IsEnabled="{Binding CanClearRoutes}"
+                                            Padding="8,1" MinHeight="22" FontSize="10" />
+                                </Grid>
+
+                                <TextBlock IsVisible="{Binding !HasActiveRoutes}"
+                                           Text="尚未建立映射。按住左侧任意声道卡片，拖到上方对应虚拟声道节点即可连接；每个虚拟声道保留一个目标，重新拖入会覆盖原目标。"
+                                           Classes="wrap" FontSize="10.5" Foreground="{StaticResource MutedBrush}" LineHeight="15" />
+
+                                <ItemsControl ItemsSource="{Binding ActiveRoutes}" IsVisible="{Binding HasActiveRoutes}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RouteRowViewModel">
+                                            <Border Classes="route-row" ToolTip.Tip="{Binding FullDescription}">
+                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                                    <TextBlock Text="{Binding VirtualCode}" FontFamily="{StaticResource FontMono}"
+                                                               FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"
+                                                               Width="34" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding VirtualName}" FontSize="11.5"
+                                                               FontWeight="SemiBold" Width="46" VerticalAlignment="Center" />
+                                                    <Grid Grid.Column="2" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                                        <TextBlock Text="→" FontFamily="{StaticResource FontMono}" FontSize="11"
+                                                                   Foreground="{StaticResource MutedBrush}" Margin="0,0,7,0" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding DestinationTitle}" FontSize="11.5"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding DestinationChannel}"
+                                                                   FontFamily="{StaticResource FontMono}" FontSize="10.5"
+                                                                   Foreground="{StaticResource DimBrush}" Margin="8,0,8,0" />
+                                                    </Grid>
+                                                    <Button Grid.Column="3" Classes="nodeclear" Content="×"
+                                                            Command="{Binding RemoveCommand}" ToolTip.Tip="断开此路由" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ══ Status bar ═══════════════════════════════════════════════ -->
+        <Border Grid.Row="3" Height="26" Background="#0A0D0F"
+                BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,0">
+                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <Ellipse Width="5" Height="5" Fill="{StaticResource AccentBrush}" />
+                    <TextBlock Text="{Binding StatusTime}" Classes="micro" FontSize="9" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" FontSize="10.5"
+                           Foreground="{StaticResource DimBrush}" Margin="10,0,12,0"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <TextBlock Text="关闭窗口后驻留托盘" FontSize="10" Foreground="{StaticResource MutedBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding VersionText}" Classes="micro" FontSize="8.8"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

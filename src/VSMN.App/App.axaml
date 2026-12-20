@@ -1,0 +1,485 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="VSMN.App.App"
+             RequestedThemeVariant="Dark">
+
+    <Application.Resources>
+        <Color x:Key="AccentColor">#F4ED17</Color>
+        <SolidColorBrush x:Key="AccentBrush" Color="#F4ED17" />
+        <SolidColorBrush x:Key="AccentDimBrush" Color="#8E8917" />
+        <SolidColorBrush x:Key="WindowBrush" Color="#0A0C0D" />
+        <SolidColorBrush x:Key="PanelBrush" Color="#111517" />
+        <SolidColorBrush x:Key="PanelRaisedBrush" Color="#151A1D" />
+        <SolidColorBrush x:Key="CardBrush" Color="#181D21" />
+        <SolidColorBrush x:Key="CardHoverBrush" Color="#1F252A" />
+        <SolidColorBrush x:Key="InputBrush" Color="#0D1113" />
+        <SolidColorBrush x:Key="LineBrush" Color="#2A3136" />
+        <SolidColorBrush x:Key="LineStrongBrush" Color="#3C454B" />
+        <SolidColorBrush x:Key="TextBrush" Color="#ECEEEF" />
+        <SolidColorBrush x:Key="DimBrush" Color="#9AA3A9" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#69737A" />
+        <SolidColorBrush x:Key="SuccessBrush" Color="#7EE0AC" />
+        <SolidColorBrush x:Key="WarningBrush" Color="#F0C75E" />
+        <SolidColorBrush x:Key="DangerBrush" Color="#F28787" />
+        <SolidColorBrush x:Key="InkBrush" Color="#111311" />
+
+        <FontFamily x:Key="FontBody">Inter, Microsoft YaHei UI, Segoe UI, sans-serif</FontFamily>
+        <FontFamily x:Key="FontMono">Cascadia Mono, Consolas, Microsoft YaHei UI, monospace</FontFamily>
+        <FontFamily x:Key="FontDisplay">Bahnschrift, Inter, Microsoft YaHei UI, sans-serif</FontFamily>
+
+        <!-- ── Compact square volume slider (per physical channel) ────── -->
+        <ControlTheme x:Key="VolumeThumbTheme" TargetType="Thumb">
+            <Setter Property="Background" Value="#B5BDC2" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}" />
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            </Style>
+            <Style Selector="^:pressed">
+                <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            </Style>
+        </ControlTheme>
+
+        <ControlTheme x:Key="VolumeTrackButtonTheme" TargetType="RepeatButton">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid Background="Transparent">
+                        <Border Background="{TemplateBinding Background}" Height="3" VerticalAlignment="Center" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <ControlTheme x:Key="VolumeSliderTheme" TargetType="Slider">
+            <Setter Property="Background" Value="{StaticResource LineBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid Background="Transparent" VerticalAlignment="Center">
+                        <Track Name="PART_Track"
+                               Minimum="{TemplateBinding Minimum}"
+                               Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value, Mode=TwoWay}"
+                               Orientation="Horizontal">
+                            <Track.DecreaseButton>
+                                <RepeatButton Name="PART_DecreaseButton"
+                                              Theme="{StaticResource VolumeTrackButtonTheme}"
+                                              Background="{TemplateBinding Foreground}"
+                                              Focusable="False" />
+                            </Track.DecreaseButton>
+                            <Track.IncreaseButton>
+                                <RepeatButton Name="PART_IncreaseButton"
+                                              Theme="{StaticResource VolumeTrackButtonTheme}"
+                                              Background="{TemplateBinding Background}"
+                                              Focusable="False" />
+                            </Track.IncreaseButton>
+                            <Thumb Name="thumb" Width="10" Height="16" Padding="0"
+                                   Theme="{StaticResource VolumeThumbTheme}"
+                                   DataContext="{TemplateBinding Value}" />
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+
+        <!-- ── Typography ─────────────────────────────────────────────── -->
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="FontFamily" Value="{StaticResource FontBody}" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+        </Style>
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+        </Style>
+        <Style Selector="TextBlock.display">
+            <Setter Property="FontFamily" Value="{StaticResource FontDisplay}" />
+        </Style>
+        <Style Selector="TextBlock.micro">
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="LetterSpacing" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.kicker">
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="LetterSpacing" Value="1.2" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="TextBlock.h2">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="ExtraBold" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="LetterSpacing" Value="-0.4" />
+        </Style>
+        <Style Selector="TextBlock.section-label">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+        </Style>
+        <Style Selector="TextBlock.dim">
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}" />
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.wrap">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.accent">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        </Style>
+
+        <!-- ── Base button (Fluent template overrides) ─────────────────── -->
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#1A1F23" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="FontFamily" Value="{StaticResource FontBody}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#252C31" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </Style>
+        <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#101416" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </Style>
+        <Style Selector="Button:disabled">
+            <Setter Property="Opacity" Value="0.38" />
+            <Setter Property="Cursor" Value="Arrow" />
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="MinHeight" Value="31" />
+            <Setter Property="FontSize" Value="11.5" />
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E3DC15" />
+            <Setter Property="BorderBrush" Value="#E3DC15" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        </Style>
+        <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C212" />
+            <Setter Property="BorderBrush" Value="#C8C212" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        </Style>
+        <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#20262A" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        </Style>
+
+        <Style Selector="Button.seg">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="MinHeight" Value="31" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="#151A1D" />
+        </Style>
+        <Style Selector="Button.seg.selected">
+            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Button.seg.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#E3DC15" />
+            <Setter Property="BorderBrush" Value="#E3DC15" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        </Style>
+        <Style Selector="Button.seg.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C8C212" />
+            <Setter Property="BorderBrush" Value="#C8C212" />
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        </Style>
+
+        <Style Selector="Button.small">
+            <Setter Property="Padding" Value="9,3" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="Button.ghost">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource DimBrush}" />
+        </Style>
+        <Style Selector="Button.nodeclear">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        </Style>
+        <Style Selector="Button.nodeclear:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#342326" />
+            <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+        </Style>
+
+        <!-- ── ComboBox ────────────────────────────────────────────────── -->
+        <Style Selector="ComboBox">
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="#12171A" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="ComboBox:pointerover /template/ Border#Background">
+            <Setter Property="Background" Value="#1B2125" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+        </Style>
+        <Style Selector="ComboBoxItem">
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#242B30" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+        </Style>
+        <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2B2E1A" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        </Style>
+        <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#34381E" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        </Style>
+
+        <Style Selector="ToolTip">
+            <Setter Property="Background" Value="#1B2125" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+
+        <!-- ── Panels and cards ────────────────────────────────────────── -->
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+
+        <Style Selector="Border.corner-mark">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+            <Setter Property="BorderThickness" Value="2,2,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="-1,-1,0,0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <Style Selector="Border.device">
+            <Setter Property="Background" Value="#0E1214" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10,8,2,2" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style Selector="Border.device.offline">
+            <Setter Property="Background" Value="#15130F" />
+            <Setter Property="BorderBrush" Value="#3B3320" />
+        </Style>
+        <Style Selector="Border.devicetag">
+            <Setter Property="Background" Value="#171C20" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="7,3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.devicetag.ready">
+            <Setter Property="Background" Value="#10231C" />
+            <Setter Property="BorderBrush" Value="#264A3B" />
+        </Style>
+        <Style Selector="Border.devicon">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Background" Value="#191F23" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style Selector="Border.devicon.web">
+            <Setter Property="Background" Value="#1B1D14" />
+            <Setter Property="BorderBrush" Value="#6F6B17" />
+        </Style>
+
+        <Style Selector="Border.chan">
+            <Setter Property="Background" Value="{StaticResource CardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="8,6,7,6" />
+            <Setter Property="Margin" Value="0,0,8,7" />
+            <Setter Property="MinHeight" Value="58" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.chan:pointerover">
+            <Setter Property="Background" Value="{StaticResource CardHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+        </Style>
+        <Style Selector="Border.chan.mapped">
+            <Setter Property="Background" Value="#1A1D14" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentDimBrush}" />
+        </Style>
+        <Style Selector="Border.chan.mapped:pointerover">
+            <Setter Property="Background" Value="#21251A" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+        </Style>
+        <Style Selector="Border.codebadge">
+            <Setter Property="Background" Value="#20262A" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineStrongBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="5,2" />
+            <Setter Property="MinWidth" Value="26" />
+            <Setter Property="Margin" Value="0,0,7,0" />
+        </Style>
+        <Style Selector="TextBlock.usage">
+            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.usage.mapped">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        </Style>
+
+        <!-- ── Virtual stage nodes ─────────────────────────────────────── -->
+        <Style Selector="Border.vnode">
+            <Setter Property="Background" Value="#13181B" />
+            <Setter Property="BorderBrush" Value="#343C42" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="7,5,6,5" />
+            <Setter Property="Width" Value="140" />
+            <Setter Property="Height" Value="62" />
+        </Style>
+        <Style Selector="Border.vnode.routed">
+            <Setter Property="Background" Value="#1A1C14" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentDimBrush}" />
+        </Style>
+        <Style Selector="Border.vnode.drop">
+            <Setter Property="Background" Value="#252A1C" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+
+        <!-- ── Status dots / chips ─────────────────────────────────────── -->
+        <Style Selector="Ellipse.dot">
+            <Setter Property="Width" Value="7" />
+            <Setter Property="Height" Value="7" />
+            <Setter Property="Fill" Value="{StaticResource MutedBrush}" />
+        </Style>
+        <Style Selector="Ellipse.dot.online">
+            <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+        </Style>
+        <Style Selector="Ellipse.dot.warning">
+            <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+        </Style>
+        <Style Selector="Ellipse.dot.error">
+            <Setter Property="Fill" Value="{StaticResource DangerBrush}" />
+        </Style>
+        <Style Selector="Border.statuschip">
+            <Setter Property="Background" Value="#14191C" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="9,5" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="Border.statuschip.online">
+            <Setter Property="BorderBrush" Value="#264A3B" />
+            <Setter Property="Background" Value="#0F1F19" />
+        </Style>
+        <Style Selector="Border.statuschip.warning">
+            <Setter Property="BorderBrush" Value="#4A3F22" />
+            <Setter Property="Background" Value="#1C190F" />
+        </Style>
+        <Style Selector="Border.statuschip.error">
+            <Setter Property="BorderBrush" Value="#4B2A2C" />
+            <Setter Property="Background" Value="#1D1213" />
+        </Style>
+        <Style Selector="Border.banner">
+            <Setter Property="Background" Value="#1B190F" />
+            <Setter Property="BorderBrush" Value="#4A3F22" />
+            <Setter Property="BorderThickness" Value="1,1,1,1" />
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+
+        <!-- ── Route table rows ────────────────────────────────────────── -->
+        <Style Selector="Border.route-row">
+            <Setter Property="Background" Value="#0E1214" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Margin" Value="0,0,0,5" />
+        </Style>
+
+        <Style Selector="Border.qr-frame">
+            <Setter Property="Background" Value="#FFFFFF" />
+            <Setter Property="Padding" Value="5" />
+            <Setter Property="Width" Value="122" />
+            <Setter Property="Height" Value="122" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+    </Application.Styles>
+
+    <!-- Windows notification area icon. The window hides here on close; the
+         context menu is the only way to really exit the background process. -->
+    <TrayIcon.Icons>
+        <TrayIcons>
+            <TrayIcon Icon="/Assets/vsmn.ico" ToolTipText="VSMN 环绕声组网"
+                      Clicked="OnTrayIconClicked">
+                <TrayIcon.Menu>
+                    <NativeMenu>
+                        <NativeMenuItem Header="显示主界面" Click="OnTrayShowClick" />
+                        <NativeMenuItemSeparator />
+                        <NativeMenuItem Header="退出 VSMN" Click="OnTrayExitClick" />
+                    </NativeMenu>
+                </TrayIcon.Menu>
+            </TrayIcon>
+        </TrayIcons>
+    </TrayIcon.Icons>
+</Application>
