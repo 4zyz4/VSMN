@@ -242,21 +242,34 @@ public sealed class AudioEngine : IDisposable
             var buffer = ArrayPool<float>.Shared.Rent(sampleCount);
             try
             {
-                // Per-destination-channel gain (copy-on-write snapshot, no lock on the audio thread).
-                var gains = _volumes.GetGains(routes[i].Kind, routes[i].DeviceId);
-                RouteMixer.MixRoutesInto(
-                    pcm.AsSpan(0, frameCount * inputChannels),
-                    inputChannels,
-                    frameCount,
-                    destinationChannels,
-                    _group,
-                    gains,
-                    buffer.AsSpan(0, sampleCount));
-
                 if (sink != null)
+                {
+                    // Local cards control the real Windows endpoint volume via
+                    // WASAPI, so their mix stays at unity (no software gain).
+                    RouteMixer.MixRoutesInto(
+                        pcm.AsSpan(0, frameCount * inputChannels),
+                        inputChannels,
+                        frameCount,
+                        destinationChannels,
+                        _group,
+                        buffer.AsSpan(0, sampleCount));
                     sink.Push(buffer.AsSpan(0, sampleCount), frameCount);
+                }
                 else if (session != null)
+                {
+                    // Web cards still use persisted software gains (copy-on-write
+                    // snapshot, no lock on the audio thread).
+                    var gains = _volumes.GetGains(routes[i].Kind, routes[i].DeviceId);
+                    RouteMixer.MixRoutesInto(
+                        pcm.AsSpan(0, frameCount * inputChannels),
+                        inputChannels,
+                        frameCount,
+                        destinationChannels,
+                        _group,
+                        gains,
+                        buffer.AsSpan(0, sampleCount));
                     session.PushAudio(buffer.AsSpan(0, sampleCount), frameCount);
+                }
             }
             finally
             {

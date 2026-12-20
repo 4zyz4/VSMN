@@ -101,7 +101,9 @@ public sealed class SettingsStore
             foreach (var volume in settings.Volumes)
             {
                 if (volume == null) continue;
-                if (volume.Kind is not (DestinationKind.Local or DestinationKind.Web)) continue;
+                // Local cards drive the Windows endpoint volume directly; only
+                // web device gains belong in the persisted table.
+                if (volume.Kind != DestinationKind.Web) continue;
                 if (string.IsNullOrWhiteSpace(volume.DeviceId)) continue;
                 if (volume.Channel < 0 || volume.Channel >= ChannelVolumeTable.MaxChannels) continue;
                 if (!float.IsFinite(volume.Volume)) continue;

@@ -10,6 +10,7 @@ namespace VSMN.App.ViewModels;
 public sealed partial class ChannelCardViewModel : ViewModelBase
 {
     private readonly Action<ChannelCardViewModel, double>? _onVolumeChanged;
+    private bool _updatingVolumeFromDevice;
 
     public ChannelCardViewModel(
         DestinationKind kind,
@@ -56,6 +57,27 @@ public sealed partial class ChannelCardViewModel : ViewModelBase
 
     public string VolumeText => Math.Round(VolumePercent).ToString("0") + "%";
 
+    public string VolumeToolTip => Kind == DestinationKind.Local
+        ? "直接调整该声道对应的 Windows 输出设备音量"
+        : "调整该声道输出音量";
+
+    /// <summary>Refreshes the slider from the actual Windows endpoint volume
+    /// without feeding the change back into the audio layer.</summary>
+    public void UpdateVolumeFromDevice(double percent)
+    {
+        var clamped = Math.Clamp(Math.Round(percent), 0, 100);
+        if (Math.Abs(Math.Round(VolumePercent) - clamped) < 0.0001) return;
+        _updatingVolumeFromDevice = true;
+        try
+        {
+            VolumePercent = clamped;
+        }
+        finally
+        {
+            _updatingVolumeFromDevice = false;
+        }
+    }
+
     partial void OnVolumePercentChanged(double value)
     {
         var clamped = Math.Clamp(Math.Round(value), 0, 100);
@@ -65,6 +87,7 @@ public sealed partial class ChannelCardViewModel : ViewModelBase
             return;
         }
         OnPropertyChanged(nameof(VolumeText));
+        if (_updatingVolumeFromDevice) return;
         _onVolumeChanged?.Invoke(this, clamped);
     }
 

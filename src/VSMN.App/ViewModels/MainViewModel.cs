@@ -55,7 +55,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _routes = new RouteTable();
         _routes.ReplaceAll(_settings.Routes);
         _volumes = new ChannelVolumeTable();
-        _volumes.ReplaceAll(_settings.Volumes);
+        _volumes.ReplaceAll(_settings.Volumes.Where(v => v.Kind == DestinationKind.Web));
 
         _localAudio = new LocalAudioService();
         _virtualDevice = new VirtualDeviceService();
@@ -376,6 +376,7 @@ public sealed partial class MainViewModel : ViewModelBase
         try
         {
             var changed = await Task.Run(() => _localAudio.Refresh());
+            if (!_disposed) SyncLocalVolumesFromDevices();
             if (showStatus)
                 Status(changed ? "已刷新本机音频输出设备。" : "本机音频输出设备没有变化。");
         }
@@ -395,11 +396,25 @@ public sealed partial class MainViewModel : ViewModelBase
         try
         {
             await Task.Run(() => _localAudio.Refresh());
+            if (!_disposed) SyncLocalVolumesFromDevices();
         }
         catch { }
         finally
         {
             _pollRunning = false;
+        }
+    }
+
+    private void SyncLocalVolumesFromDevices()
+    {
+        foreach (var group in LocalDevices)
+        {
+            foreach (var card in group.Channels)
+            {
+                if (card.Kind != DestinationKind.Local) continue;
+                var volume = _localAudio.GetChannelVolume(card.DeviceId, card.ChannelIndex);
+                card.UpdateVolumeFromDevice(volume * 100.0);
+            }
         }
     }
 
@@ -425,7 +440,7 @@ public sealed partial class MainViewModel : ViewModelBase
             var cards = device.ChannelDefinitions.Select(ch => new ChannelCardViewModel(
                 DestinationKind.Local, device.Id, device.ShortName,
                 ch.Index, ch.Code, ch.Name, ch.EnglishName,
-                _volumes.Get(DestinationKind.Local, device.Id, ch.Index) * 100.0,
+                Math.Round(_localAudio.GetChannelVolume(device.Id, ch.Index) * 100.0),
                 OnChannelVolumeChanged)).ToList();
 
             LocalDevices.Add(new DeviceGroupViewModel(
@@ -564,13 +579,22 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (_disposed) return;
         var volume = (float)Math.Clamp(percent / 100.0, 0.0, 1.0);
+        if (card.Kind == DestinationKind.Local)
+        {
+            // Local cards drive the real Windows endpoint volume instead of
+            // applying a software gain in the mixer.
+            _localAudio.SetChannelVolume(card.DeviceId, card.ChannelIndex, volume);
+            return;
+        }
         if (_volumes.Set(card.Kind, card.DeviceId, card.ChannelIndex, volume))
             _volumesDirty = true;
     }
 
     private void PersistVolumes()
     {
-        _settings.Volumes = _volumes.Snapshot().ToList();
+        _settings.Volumes = _volumes.Snapshot()
+            .Where(v => v.Kind == DestinationKind.Web)
+            .ToList();
         _store.Save(_settings);
         _volumesDirty = false;
     }

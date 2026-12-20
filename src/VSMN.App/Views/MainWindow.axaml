@@ -80,7 +80,7 @@
                                                     Minimum="0" Maximum="100" TickFrequency="1"
                                                     IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10"
                                                     VerticalAlignment="Center"
-                                                    ToolTip.Tip="调整该声道输出音量" />
+                                                    ToolTip.Tip="{Binding VolumeToolTip}" />
                                             <TextBlock Grid.Column="2" Text="{Binding VolumeText}" Classes="mono"
                                                        FontSize="9.5" Foreground="{StaticResource AccentBrush}"
                                                        MinWidth="34" TextAlignment="Right" VerticalAlignment="Center" />
