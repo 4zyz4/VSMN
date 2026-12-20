@@ -6,7 +6,7 @@
 #define MyAppPublisher "4zyz4"
 #define MyAppExeName "VSMN.exe"
 ; Keep this in sync with <Version> in src\VSMN.App\VSMN.App.csproj.
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppIcon AddBackslash(SourcePath) + "..\src\VSMN.App\Assets\vsmn.ico"
 
 #ifndef BuildDir

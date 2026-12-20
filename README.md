@@ -12,7 +12,7 @@ VSMN 把一台 Windows 电脑变成环绕声转发中心：主机上的虚拟 4.
 
 ## 下载
 
-Windows x64 安装包发布在 [GitHub Releases](https://github.com/4zyz4/VSMN/releases/latest)：下载 `VSMN_Setup_1.0.0_x64.exe` 后以管理员权限运行即可。安装包会预装 GKMD 的 USB/IP 驱动并添加专用网络防火墙规则。
+Windows x64 安装包发布在 [GitHub Releases](https://github.com/4zyz4/VSMN/releases/latest)：下载 `VSMN_Setup_1.0.1_x64.exe` 后以管理员权限运行即可。安装包会预装 GKMD 的 USB/IP 驱动并添加专用网络防火墙规则。
 
 ## 功能
 
@@ -108,7 +108,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 
 1. `dotnet publish` 生成自包含单文件 `artifacts\publish\win-x64\VSMN.exe`；
 2. 调用 Inno Setup 7 的 `ISCC.exe` 编译 `installer\VSMN.iss`；
-3. 生成 `installer\Output\VSMN_Setup_1.0.0_x64.exe`。
+3. 生成 `installer\Output\VSMN_Setup_1.0.1_x64.exe`。
 
 安装包行为：
 
