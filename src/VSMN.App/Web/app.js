@@ -82,6 +82,9 @@
   var fifoCount = 0;
   var playing = false;
   var prebufferFrames = 0;
+  var fifoTrimThresholdFrames = 0;
+  var fifoTrimTargetFrames = 0;
+  var pcmScratch = new Float32Array(0);
   var resample = { havePrev: false, prev: null, phase: 0 };
   var packets = 0;
   var lastPacketAt = 0;
@@ -430,10 +433,22 @@
     fifoWrite = 0;
     fifoCount = 0;
     playing = false;
-    prebufferFrames = Math.round(outRate * 0.06);
+    // 低延迟参数：25 ms 预缓冲，超过 45 ms 回落到 25 ms。
+    prebufferFrames = Math.round(outRate * 0.025);
+    fifoTrimThresholdFrames = Math.round(outRate * 0.045);
+    fifoTrimTargetFrames = Math.round(outRate * 0.025);
     resample.havePrev = false;
     resample.prev = new Float32Array(channels);
     resample.phase = 0;
+  }
+
+  // 高水位修剪：网络突发、页面切到后台被节流或两端时钟漂移都会让 FIFO
+  // 水位只增不减。超过阈值时丢弃最旧音频回到目标水位，避免延迟持续累积。
+  function trimFifoIfNeeded() {
+    if (!fifo || fifoCount <= fifoTrimThresholdFrames) return;
+    var excess = fifoCount - fifoTrimTargetFrames;
+    fifoRead = (fifoRead + excess) % fifoCapFrames;
+    fifoCount = fifoTrimTargetFrames;
   }
 
   function clearAudioBuffer() {
@@ -449,8 +464,18 @@
     if (!fifo) return;
     var ch = channels;
     var prev = resample.prev;
-    var step = virtualRate / ctxRate();
+    var outRate = ctxRate();
+    var step = virtualRate / outRate;
     if (!isFinite(step) || step <= 0) step = 1;
+
+    // 时钟漂移补偿：按 FIFO 水位相对目标的偏差微调重采样步长（最大 ±0.5%），
+    // 让主机虚拟时钟与浏览器 AudioContext 时钟长期保持同步，避免周期性
+    // 欠载或丢帧。稳态修正量只有零点几个音分，听不出音高变化。
+    if (fifoTrimTargetFrames > 0 && outRate > 0) {
+      var drift = (fifoCount - fifoTrimTargetFrames) / outRate;
+      var adjust = Math.max(-0.005, Math.min(0.005, drift * 0.25));
+      step *= 1 + adjust;
+    }
 
     for (var f = 0; f < frames; f++) {
       var base = f * ch;
@@ -480,6 +505,7 @@
       resample.phase -= 1;
       for (var c2 = 0; c2 < ch; c2++) prev[c2] = pcm[base + c2];
     }
+    trimFifoIfNeeded();
   }
 
   function onAudioProcess(event) {
@@ -494,6 +520,7 @@
       return;
     }
 
+    trimFifoIfNeeded();
     if (fifoCount >= prebufferFrames) playing = true;
     if (fifoCount === 0) playing = false;
 
@@ -523,6 +550,10 @@
     // ScriptProcessorNode 在普通 HTTP 下也可用；AudioWorklet 需要安全上下文，
     // 局域网 IP 的 HTTP 页面不是安全上下文。
     var attempts = [
+      [512, 1, channels],
+      [512, 0, channels],
+      [1024, 1, channels],
+      [1024, 0, channels],
       [2048, 1, channels],
       [2048, 0, channels]
     ];
@@ -559,7 +590,11 @@
       toast('当前浏览器不支持播放音频');
       return false;
     }
-    if (!audioCtx) audioCtx = new AudioCtor();
+    if (!audioCtx) {
+      // 请求浏览器交互式低延迟输出缓冲。
+      try { audioCtx = new AudioCtor({ latencyHint: 'interactive' }); }
+      catch (e) { audioCtx = new AudioCtor(); }
+    }
     ensureProcessor();
     initAudioBuffer();
     try {
@@ -615,11 +650,11 @@
     if (!audioActive || !audioCtx || audioCtx.state !== 'running' || !fifo) return;
 
     var total = frames * ch;
-    var pcm = new Float32Array(total);
+    if (pcmScratch.length < total) pcmScratch = new Float32Array(total);
     for (var i = 0; i < total; i++) {
-      pcm[i] = view.getInt16(12 + i * 2, true) / 32768;
+      pcmScratch[i] = view.getInt16(12 + i * 2, true) / 32768;
     }
-    feedPcm(pcm, frames);
+    feedPcm(pcmScratch, frames);
   }
 
   function handleServerText(text) {
@@ -777,7 +812,12 @@
     $('statState').textContent = audioActive ? (live ? '输出中' : '已启用') : '未启用';
     var ms = 0;
     if (audioCtx && fifoCount > 0) ms = Math.round(fifoCount / ctxRate() * 1000);
-    $('statBuffer').textContent = ms + ' ms';
+    var el = $('statBuffer');
+    el.textContent = ms + ' ms';
+    if (audioCtx) {
+      var outputMs = Math.round(((audioCtx.baseLatency || 0) + (audioCtx.outputLatency || 0)) * 1000);
+      el.title = 'FIFO ' + ms + ' ms · 浏览器音频输出 ' + outputMs + ' ms';
+    }
   }
 
   // ── 初始化 ────────────────────────────────────────────────────────────────

@@ -175,15 +175,15 @@ VSMN.AudioEngine
                                       │
                                       ▼
                          浏览器 Web Audio：ScriptProcessorNode
-                         预缓冲 60 ms → 线性重采样到 AudioContext.sampleRate → 输出
+                         预缓冲 25 ms → 线性重采样到 AudioContext.sampleRate → 输出
 ```
 
 说明：
 
-- **网页音频不使用 AudioWorklet**：局域网 HTTP 地址不是安全上下文，`AudioWorklet` 在普通 HTTP 下不可用；因此网页端使用兼容性更好的 `ScriptProcessorNode`，并内置环形缓冲、预缓冲与重采样，支持自动重连和采样率变化后的重建。
+- **网页音频不使用 AudioWorklet**：局域网 HTTP 地址不是安全上下文，`AudioWorklet` 在普通 HTTP 下不可用；因此网页端使用兼容性更好的 `ScriptProcessorNode`，优先使用 512 帧块（约 10.7 ms，依次回退到 1024 / 2048），并内置环形缓冲、25 ms 预缓冲、高水位修剪（超过 45 ms 时丢弃最旧数据回到 25 ms）与重采样，支持自动重连和采样率变化后的重建。重采样步长会按 FIFO 水位相对 25 ms 目标的偏差做最大 ±0.5% 的微调，抵消主机虚拟时钟与浏览器 `AudioContext` 时钟的长期漂移。主机侧每个客户端会话以 10 ms 小包发送，发送节奏由音频时钟驱动（不依赖 Windows 定时器粒度），发送环积压超过 30 ms 时丢弃最旧数据回到 10 ms，网络短暂阻塞恢复后不会再把旧的积压音频一次性灌给浏览器。
 - **网页方向与常亮的兜底**：Kestrel 同时监听所选网卡的局域网地址与 `127.0.0.1`；本机浏览器请求 `/` 或 `/index.html` 时，服务端会把来自本机（远端地址等于所选网卡地址）的请求 302 跳转到 `http://127.0.0.1:<端口>`，让主机浏览器获得安全上下文并使用 Screen Wake Lock API。其他设备访问局域网 HTTP 地址时不是安全上下文，`navigator.wakeLock` 不可用；网页改为在 `<video>` 元素中播放内嵌的 1.2 秒 176×144 静音视频（MP4 H.264/AAC 与 WebM VP8/Vorbis 双源，带数字静音音轨，音频电平 -91 dB），以 2 像素、透明度 0.01 固定在视口左上角；播放时先不静音（利用静音音轨满足移动浏览器的媒体播放判定），被拒绝时再静音播放，MP4 通过 `timeupdate` 回到开头循环。方向处理同时监听 `resize`、`orientationchange`、`screen.orientation.change`、`fullscreenchange` 与 `visualViewport.resize`，以 `innerWidth > innerHeight` 判断实际横屏；手持设备且竖屏时给 `<html>` 加上 `force-rotate`，将页面容器按 90° 旋转并铺满物理视口。
 - **网页二进制协议**：12 字节小端头（`V` `S`、版本 1、声道数、序号、帧数、标志）+ 交错 S16LE PCM。采样率在 WebSocket 文本握手 `welcome` 消息中下发。修改虚拟声卡格式后，服务端会断开网页连接，浏览器自动重连并获取新采样率。
-- **本机输出**：每个路由到的本机设备使用 `WasapiOut` 共享模式与 `AutoConvertPcm + SrcDefaultQuality`，由 Windows 音频引擎把虚拟时钟的 float32 交错流转换到设备混音格式；声道数始终等于端点自身声道数，不依赖系统混音下混。
+- **本机输出**：每个路由到的本机设备使用 `WasapiOut` 共享模式与 `AutoConvertPcm + SrcDefaultQuality`，由 Windows 音频引擎把虚拟时钟的 float32 交错流转换到设备混音格式；声道数始终等于端点自身声道数，不依赖系统混音下混。输出环维持约 30 ms 目标水位（预缓冲 30 ms，超过 100 ms 时丢弃最旧数据回到 30 ms），并通过 ±0.5% 的闭环线性重采样补偿虚拟 USB 时钟与物理声卡晶振的漂移；`WasapiOut` 的共享模式缓冲优先请求 20 ms，设备不接受时依次回退到 30 / 40 / 60 / 80 ms。网页端的 `AudioContext` 也显式请求 `latencyHint: 'interactive'`，悬停“缓冲”读数可查看浏览器报告的音频输出延迟。
 - **声道音量**：`ChannelVolumeTable` 按“目标设备 + 声道”保存 0 到 1 的增益（copy-on-write 数组，音频回调线程无锁读取）；`RouteMixer` 在把虚拟声道累加到目标声道时乘以目标声道增益，再对混音结果限幅到 [-1, 1]。增益为 0 的声道直接跳过，读数为默认值 1 的声道不会写入设置文件。滑块修改先在内存中立即生效，最多 3 秒后（或退出时）写入 `settings.json`。
 - **GKMD 设备枚举**：VID `0x5653`，PID `0x4D4E`，产品名 `VSMN Virtual Surround`，UAC1 通道配置掩码 2.0=`0x0003`、4.0=`0x0033`、5.1=`0x003F`、7.1=`0x063F`。
 

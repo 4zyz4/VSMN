@@ -23,13 +23,18 @@ internal sealed class WebClientSession : IDisposable
     private readonly WebSocket _socket;
     private readonly CancellationTokenSource _cts = new();
     private readonly InterleavedRingBuffer _ring;
+    private readonly SemaphoreSlim _dataSignal = new(0, 1);
     private readonly int _channels;
     private readonly int _sampleRate;
+    private readonly int _packetFrames;
+    private readonly int _trimThresholdFrames;
+    private readonly int _trimTargetFrames;
     private float[] _sendScratch = Array.Empty<float>();
     private byte[] _sendPacket = Array.Empty<byte>();
     private uint _sequence;
     private int _audioReady;
     private int _closing;
+    private int _signalArmed;
     private long _packetsSent;
 
     public WebClientSession(WebSocket socket, string id, string name, int channels, int sampleRate, string remoteAddress)
@@ -44,6 +49,12 @@ internal sealed class WebClientSession : IDisposable
         RemoteAddress = remoteAddress;
         ConnectedAt = DateTimeOffset.Now;
         _ring = new InterleavedRingBuffer(channels, Math.Max(sampleRate * 2, 96000));
+        // 10 ms packets keep browser-side jitter and buffering granularity small.
+        _packetFrames = Math.Max(1, sampleRate / 100);
+        // A stalled socket (TCP backpressure, GC pause) must not build up a
+        // long backlog that is then flushed to the browser in one burst.
+        _trimThresholdFrames = Math.Max(_packetFrames * 3, (int)(sampleRate * 0.03));
+        _trimTargetFrames = _packetFrames;
     }
 
     public string Id { get; }
@@ -98,6 +109,18 @@ internal sealed class WebClientSession : IDisposable
         if (Volatile.Read(ref _closing) != 0) return;
         if (!AudioReady) return;
         _ring.Write(interleavedFrames, frameCount);
+        // On hosts where usbaudio delivers several milliseconds per callback,
+        // never trim below the chunk that was just written: that would discard
+        // most of the fresh audio instead of just the stale backlog.
+        var threshold = Math.Max(_trimThresholdFrames, frameCount + _packetFrames);
+        var target = Math.Max(_trimTargetFrames, frameCount);
+        _ring.TrimOldest(threshold, target);
+        if (_ring.BufferedFrames >= _packetFrames && Interlocked.Exchange(ref _signalArmed, 0) == 1)
+        {
+            try { _dataSignal.Release(); }
+            catch (SemaphoreFullException) { }
+            catch (ObjectDisposedException) { }
+        }
     }
 
     public async Task RunAsync()
@@ -122,18 +145,37 @@ internal sealed class WebClientSession : IDisposable
                     continue;
                 }
 
-                // Up to 20 ms of audio per binary packet.
+                // 10 ms of audio per binary packet, paced by the audio clock
+                // instead of Task.Delay(4) (which sleeps ~15.6 ms on Windows).
                 var channels = _channels;
-                var maxFrames = Math.Max(1, _sampleRate / 50);
+                var maxFrames = _packetFrames;
                 var samplesNeeded = maxFrames * channels;
                 if (_sendScratch.Length < samplesNeeded) _sendScratch = new float[samplesNeeded];
 
-                var frames = _ring.Read(_sendScratch, maxFrames);
-                if (frames == 0)
+                while (_ring.BufferedFrames < maxFrames && AudioReady && !cancellationToken.IsCancellationRequested)
                 {
-                    await Task.Delay(4, cancellationToken).ConfigureAwait(false);
-                    continue;
+                    Volatile.Write(ref _signalArmed, 1);
+                    if (_ring.BufferedFrames >= maxFrames)
+                    {
+                        Volatile.Write(ref _signalArmed, 0);
+                        break;
+                    }
+                    try
+                    {
+                        // Periodic timeout only re-checks AudioReady / close.
+                        await _dataSignal.WaitAsync(250, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (ObjectDisposedException) { return; }
+                    finally
+                    {
+                        Volatile.Write(ref _signalArmed, 0);
+                    }
                 }
+                if (cancellationToken.IsCancellationRequested) break;
+                if (!AudioReady) continue;
+
+                var frames = _ring.Read(_sendScratch, maxFrames);
+                if (frames == 0) continue;
 
                 var payloadBytes = frames * channels * 2;
                 var total = AudioPacket.HeaderSize + payloadBytes;
@@ -263,5 +305,6 @@ internal sealed class WebClientSession : IDisposable
         Close();
         try { _socket.Dispose(); } catch { }
         try { _cts.Dispose(); } catch { }
+        try { _dataSignal.Dispose(); } catch { }
     }
 }

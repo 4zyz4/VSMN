@@ -70,6 +70,52 @@ public class BufferAndPcmTests
     }
 
     [Fact]
+    public void RingBuffer_TrimOldestDropsBacklogToTarget()
+    {
+        var ring = new InterleavedRingBuffer(channels: 1, capacityFrames: 8);
+        ring.Write([1, 2, 3, 4, 5, 6], 6);
+
+        Assert.Equal(0, ring.TrimOldest(thresholdFrames: 6, targetFrames: 2));
+        Assert.Equal(6, ring.BufferedFrames);
+
+        Assert.Equal(4, ring.TrimOldest(thresholdFrames: 5, targetFrames: 2));
+        Assert.Equal(2, ring.BufferedFrames);
+
+        var output = new float[4];
+        Assert.Equal(2, ring.Read(output, 2));
+        Assert.Equal([5f, 6f, 0f, 0f], output);
+    }
+
+    [Fact]
+    public void RingBuffer_TrimOldestKeepsNewestAcrossWrapAround()
+    {
+        var ring = new InterleavedRingBuffer(channels: 2, capacityFrames: 4);
+        ring.Write([1, 10, 2, 20, 3, 30], 3);
+        var head = new float[4];
+        Assert.Equal(2, ring.Read(head, 2));
+
+        // Ring now holds frame 3 at index 2; write frames 4 and 5 across the wrap.
+        ring.Write([4, 40, 5, 50], 2);
+        Assert.Equal(3, ring.BufferedFrames);
+
+        Assert.Equal(2, ring.TrimOldest(thresholdFrames: 2, targetFrames: 1));
+        Assert.Equal(1, ring.BufferedFrames);
+
+        var output = new float[2];
+        Assert.Equal(1, ring.Read(output, 2));
+        Assert.Equal([5f, 50f], output);
+    }
+
+    [Fact]
+    public void RingBuffer_TrimOldestRejectsInvalidArguments()
+    {
+        var ring = new InterleavedRingBuffer(channels: 1, capacityFrames: 4);
+        Assert.Throws<ArgumentOutOfRangeException>(() => ring.TrimOldest(-1, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ring.TrimOldest(2, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ring.TrimOldest(2, 3));
+    }
+
+    [Fact]
     public void RingBuffer_RejectsInvalidConstructionAndPartialFrames()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new InterleavedRingBuffer(0, 4));

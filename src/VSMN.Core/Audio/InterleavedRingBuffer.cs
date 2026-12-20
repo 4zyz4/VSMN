@@ -125,4 +125,27 @@ public sealed class InterleavedRingBuffer
             return drop;
         }
     }
+
+    /// <summary>Bound the backlog: when more than
+    /// <paramref name="thresholdFrames"/> are buffered, drop the oldest frames
+    /// down to <paramref name="targetFrames"/>. This keeps latency low after a
+    /// stalled reader instead of flushing stale audio in one burst. Returns
+    /// the number of frames dropped.</summary>
+    public int TrimOldest(int thresholdFrames, int targetFrames)
+    {
+        if (thresholdFrames < 0) throw new ArgumentOutOfRangeException(nameof(thresholdFrames));
+        if (targetFrames < 0) throw new ArgumentOutOfRangeException(nameof(targetFrames));
+        if (targetFrames > thresholdFrames)
+            throw new ArgumentOutOfRangeException(nameof(targetFrames), "Target must not exceed threshold.");
+
+        lock (_lock)
+        {
+            if (_countFrames <= thresholdFrames) return 0;
+            var keep = Math.Min(_countFrames, targetFrames);
+            var drop = _countFrames - keep;
+            _readFrame = (_readFrame + drop) % _capacityFrames;
+            _countFrames = keep;
+            return drop;
+        }
+    }
 }
