@@ -1,0 +1,3 @@
+[submodule "third_party/GKMD"]
+	path = third_party/GKMD
+	url = https://github.com/4zyz4/GKMD.git

@@ -41,11 +41,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\VSMN.Core\VSMN.Core.csproj" />
-    <!-- GKMD is compiled as a normal managed assembly here; its NativeAOT
-         publish settings do not flow into this project. The pure-audio UAC1
-         device is created through GKContext + GKProfileBuilder.AudioOutput.
-         GKMD 4.13.0 source is bundled under third_party/GKMD as regular
-         tracked files (no git submodule). -->
+    <!-- GKMD is a Git submodule at third_party/GKMD and is compiled as a
+         normal managed assembly here; its NativeAOT publish settings do not
+         flow into this project. The pure-audio UAC1 device is created
+         through GKContext + GKProfileBuilder.AudioOutput. -->
     <ProjectReference Include="..\..\third_party\GKMD\GKMD.csproj" />
   </ItemGroup>
 

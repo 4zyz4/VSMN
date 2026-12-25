@@ -77,9 +77,12 @@ Windows x64 安装包发布在 [GitHub Releases](https://github.com/4zyz4/VSMN/r
 ## 构建
 
 ```powershell
-# 克隆仓库（GKMD 源码已内置在 third_party/GKMD，无需拉取子模块）
-git clone https://github.com/4zyz4/VSMN.git
+# 克隆仓库（含 GKMD 子模块）
+git clone --recursive https://github.com/4zyz4/VSMN.git
 cd VSMN
+
+# 已经克隆过仓库但 third_party/GKMD 为空时执行
+git submodule update --init --recursive
 
 # 还原并构建
 dotnet build VSMN.sln -c Debug
@@ -95,7 +98,7 @@ src\VSMN.App\bin\Debug\net10.0-windows\VSMN.exe --no-elevate
 src\VSMN.App\bin\Debug\net10.0-windows\VSMN.exe --no-elevate --demo-audio
 ```
 
-`VSMN.App` 通过 `ProjectReference` 引用 `third_party\GKMD\GKMD.csproj`，并把 GKMD 的 `LICENSE` 与 `Resources\THIRD-PARTY-NOTICES.txt` 复制到发布目录的 `licenses\` 下。GKMD 4.13.0 源码直接内置于仓库中，不需要额外初始化子模块或安装 GKMD。
+`VSMN.App` 通过 `ProjectReference` 引用 `third_party\GKMD\GKMD.csproj`，并把 GKMD 的 `LICENSE` 与 `Resources\THIRD-PARTY-NOTICES.txt` 复制到发布目录的 `licenses\` 下。GKMD 4.13.0 源码作为 Git 子模块放在 `third_party/GKMD`（上游仓库 [4zyz4/GKMD](https://github.com/4zyz4/GKMD)）；更新 GKMD 时在子模块中切换到目标提交，再提交 VSMN 中更新的子模块指针即可。
 
 ### 发布与 Inno Setup 7 安装包
 
@@ -150,13 +153,13 @@ VSMN/
 │     ├─ App.axaml / .cs         托盘图标、托盘菜单、应用生命周期
 │     └─ Program.cs              自动提权、单实例唤醒、驱动维护命令、Avalonia 入口
 ├─ tests/VSMN.Core.Tests/        xUnit 单元测试（53 个）
-├─ third_party/GKMD/             GKMD 4.13 源码（纯音频 UAC1 设备与 USB/IP 驱动，MIT）
+├─ third_party/GKMD/             GKMD 4.13 子模块（纯音频 UAC1 设备与 USB/IP 驱动，MIT）
 ├─ installer/VSMN.iss            Inno Setup 7 安装脚本
 ├─ scripts/                      图标生成、发布、安装包构建脚本
 └─ docs/screenshots/             README 截图
 ```
 
-`VSMN.App` 通过 `ProjectReference` 引用 `third_party\GKMD\GKMD.csproj`。GKMD 4.13.0 源码（上游仓库 [4zyz4/GKMD](https://github.com/4zyz4/GKMD)，MIT）以普通文件直接内置于 `third_party/GKMD`，不使用 Git 子模块；更新 GKMD 时直接替换该目录下的源文件并提交即可。
+`VSMN.App` 通过 `ProjectReference` 引用 `third_party\GKMD\GKMD.csproj`。GKMD 4.13.0 源码（上游仓库 [4zyz4/GKMD](https://github.com/4zyz4/GKMD)，MIT）作为 Git 子模块位于 `third_party/GKMD`；更新 GKMD 时在子模块中切换到目标提交并提交 VSMN 的子模块指针，无需手动复制多份源码。
 
 ## 音频链路
 
@@ -202,5 +205,5 @@ VSMN.AudioEngine
 ## 第三方组件与许可
 
 - 本项目代码采用 MIT 许可，见 [LICENSE](LICENSE)。
-- GKMD 4.13.0（MIT，[4zyz4/GKMD](https://github.com/4zyz4/GKMD)）：虚拟 USB 音频设备与 USB/IP 传输驱动，源码内置于 `third_party/GKMD`，随发布目录附带 `licenses/GKMD-LICENSE.txt` 与 `licenses/GKMD-THIRD-PARTY-NOTICES.txt`。
+- GKMD 4.13.0（MIT，[4zyz4/GKMD](https://github.com/4zyz4/GKMD)）：虚拟 USB 音频设备与 USB/IP 传输驱动，源码作为 Git 子模块位于 `third_party/GKMD`，随发布目录附带 `licenses/GKMD-LICENSE.txt` 与 `licenses/GKMD-THIRD-PARTY-NOTICES.txt`。
 - Avalonia 12.2.2（MIT）、CommunityToolkit.Mvvm 8.4.2（MIT）、NAudio 3.4.0（MIT）、QRCoder 1.10.0（MIT）、Inno Setup 7（安装程序编译器）。
